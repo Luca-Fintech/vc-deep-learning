@@ -1,0 +1,4 @@
+Modele,Accuracy (%),F1-Score (%),Parametres (M),Temps/Epoch (approx)
+ResNet-50,91.01,90.86,23.6,~2 min
+EfficientNet-B0,88.14,87.28,4.1,~1.5 min
+ViT-Base,90.38,90.19,85.8,~3.5 min

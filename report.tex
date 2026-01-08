@@ -1,0 +1,440 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+% Packages
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{multirow}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{Comparative Analysis of Deep Learning Architectures for Fine-Grained Animal Breed Classification: CNNs vs Vision Transformers}
+
+\author{\IEEEauthorblockN{Luca Rougemont, Shamieh George, Ait Said Myriam, Sfouli Mohamed Aymane}
+\IEEEauthorblockA{\textit{Machine Vision Course} \\
+\textit{ESILV} \\
+Paris, France}
+}
+
+\maketitle
+
+\begin{abstract}
+Fine-grained image classification remains a challenging problem in computer vision, particularly when discriminating between visually similar categories such as animal breeds. This paper presents a comprehensive comparative study of three state-of-the-art deep learning architectures—ResNet-50, EfficientNet-B0, and Vision Transformer (ViT-Base)—for the task of classifying 37 breeds of cats and dogs using the Oxford-IIIT Pets dataset. We evaluate these models across multiple dimensions: classification accuracy, generalization capability, parameter efficiency, and interpretability through visualization techniques. Our experiments reveal that ResNet-50 achieves the best balance between performance (91.01\% accuracy) and generalization, while EfficientNet-B0 offers superior parameter efficiency (4.1M parameters) at 88.14\% accuracy. Despite having the largest capacity (85.8M parameters), ViT-Base exhibits significant overfitting (100\% training vs 90.38\% validation accuracy), highlighting the data-hungry nature of transformer architectures. Through Grad-CAM and attention visualization, we demonstrate that CNNs focus on localized discriminative features (facial regions), whereas transformers capture more holistic, distributed representations. Our findings provide practical insights for architecture selection in fine-grained classification tasks with limited data availability.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Deep Learning, Image Classification, Convolutional Neural Networks, Vision Transformers, Transfer Learning, Model Interpretability, Grad-CAM
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+\subsection{Motivation and Context}
+
+Fine-grained visual categorization, the task of distinguishing between subordinate-level categories within the same basic-level class, represents one of the most challenging problems in computer vision \cite{wah2011caltech}. Unlike coarse-grained classification tasks (e.g., distinguishing cats from dogs), fine-grained tasks require models to capture subtle visual differences—such as fur patterns, ear shapes, and facial structures—that distinguish between breeds within the same species. This problem has significant real-world applications in automated pet identification systems, veterinary diagnostics, wildlife monitoring, and animal welfare.
+
+The Oxford-IIIT Pets dataset \cite{parkhi2012cats}, comprising 7,349 images across 37 breeds of cats and dogs, provides an ideal benchmark for evaluating deep learning architectures on this challenging task. With high intra-class variance (due to pose, illumination, and occlusion) and low inter-class variance (visually similar breeds), this dataset tests the discriminative power and generalization capability of modern neural networks.
+
+\subsection{Research Questions}
+
+In the rapidly evolving landscape of deep learning, practitioners face critical architectural choices when designing vision systems. The recent emergence of Vision Transformers (ViTs) \cite{dosovitskiy2020image} has challenged the long-standing dominance of Convolutional Neural Networks (CNNs) in computer vision. However, the trade-offs between these paradigms—particularly for tasks with limited data—remain insufficiently understood in practical settings.
+
+This work addresses the following research questions:
+
+\begin{enumerate}
+    \item \textbf{Performance}: How do traditional CNNs (ResNet, EfficientNet) compare against Vision Transformers for fine-grained classification on a moderately-sized dataset?
+    \item \textbf{Generalization}: Which architecture generalizes best when fine-tuning pretrained models with limited data (3,680 training images)?
+    \item \textbf{Efficiency}: What are the trade-offs between model size, computational cost, and classification accuracy?
+    \item \textbf{Interpretability}: How do the attention mechanisms differ between CNNs (via Grad-CAM) and Transformers (via self-attention visualization)?
+\end{enumerate}
+
+\subsection{Contributions}
+
+Our main contributions are:
+
+\begin{itemize}
+    \item A rigorous empirical comparison of three representative architectures (ResNet-50, EfficientNet-B0, ViT-Base) on the Oxford-IIIT Pets fine-grained classification task, evaluating accuracy, F1-score, and convergence behavior.
+
+    \item Detailed analysis of overfitting patterns across architectures, revealing that ViT-Base achieves 100\% training accuracy but only 90.38\% validation accuracy—a 9.62\% gap indicating severe overfitting despite pretraining.
+
+    \item Comprehensive interpretability study using Grad-CAM for CNNs and attention rollout for ViT, demonstrating fundamental differences in how these architectures process visual information.
+
+    \item Practical recommendations for architecture selection based on deployment constraints (accuracy vs. model size vs. generalization), supported by quantitative evidence.
+
+    \item Identification of systematically confused breed pairs (e.g., American Pit Bull Terrier vs. Staffordshire Bull Terrier), providing insights into the inherent difficulty of the task and directions for future improvement.
+\end{itemize}
+
+\subsection{Paper Organization}
+
+The remainder of this paper is organized as follows: Section II reviews related work in fine-grained classification, CNN architectures, and Vision Transformers. Section III describes our methodology, including dataset preparation, model configurations, and training procedures. Section IV presents experimental results with detailed quantitative and qualitative analysis. Section V discusses key findings, limitations, and implications. Section VI concludes with recommendations and future work.
+
+\section{Related Work}
+
+% NOTE: Integrate your existing 3-5 pages state-of-the-art document here
+% You can structure it with subsections like:
+% \subsection{Fine-Grained Image Classification}
+% \subsection{Convolutional Neural Networks}
+% \subsection{Vision Transformers}
+% \subsection{Model Interpretability and Explainability}
+
+\textit{[This section will integrate your existing state-of-the-art document (3-5 pages). Please insert the content from your "etat\_de\_lart.pdf" here, structured with appropriate subsections covering: (1) Fine-Grained Classification methods, (2) CNN architectures evolution (ResNet, EfficientNet), (3) Vision Transformers and their application to computer vision, (4) Interpretability techniques (Grad-CAM, attention visualization).]}
+
+\section{Methodology}
+
+\subsection{Dataset and Preprocessing}
+
+\subsubsection{Oxford-IIIT Pets Dataset}
+
+We utilize the Oxford-IIIT Pets dataset \cite{parkhi2012cats}, a widely-used benchmark for fine-grained pet breed classification. The dataset contains 7,349 images of 37 different breeds (25 dog breeds and 12 cat breeds), with approximately 200 images per class. The dataset is split into 3,680 training images and 3,669 test images, providing a balanced evaluation setup.
+
+Each image is labeled with:
+\begin{itemize}
+    \item \texttt{label}: Fine-grained breed class (37 categories)
+    \item \texttt{label\_cat\_dog}: Coarse binary label (cat vs. dog)
+    \item \texttt{image\_id}: Unique identifier
+\end{itemize}
+
+The images exhibit significant variability in pose, scale, illumination, and background clutter, making this task more challenging than standard object recognition benchmarks like ImageNet.
+
+\subsubsection{Data Augmentation Strategy}
+
+To improve model generalization and reduce overfitting, we apply different transformation pipelines for training and testing:
+
+\textbf{Training Transformations:}
+\begin{itemize}
+    \item Resize to 224×224 pixels (standard input size for ImageNet-pretrained models)
+    \item Random horizontal flip (p=0.5) to introduce geometric invariance
+    \item Random rotation (±15°) to handle pose variation
+    \item Color jitter (brightness=0.2, contrast=0.2) for illumination robustness
+    \item Normalization with ImageNet statistics (mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
+\end{itemize}
+
+\textbf{Test Transformations:}
+\begin{itemize}
+    \item Resize to 224×224 pixels
+    \item Normalization (same as training)
+\end{itemize}
+
+No augmentation is applied during testing to ensure consistent and reproducible evaluation.
+
+\subsection{Model Architectures}
+
+We compare three representative architectures spanning different design philosophies and computational budgets:
+
+\subsubsection{ResNet-50}
+
+ResNet-50 \cite{he2016deep} is a 50-layer residual network that introduced skip connections to enable training of very deep networks. The architecture consists of:
+\begin{itemize}
+    \item Initial 7×7 convolution + max pooling
+    \item Four residual stages with bottleneck blocks
+    \item Global average pooling + fully connected layer
+\end{itemize}
+
+For our task, we use a pretrained ResNet-50 from the \texttt{timm} library \cite{rw2019timm}, replacing the final classification head with a 37-way linear layer. The model contains \textbf{23.6M parameters}.
+
+\textbf{Rationale}: ResNet represents the mature CNN paradigm with proven effectiveness across diverse vision tasks. Its moderate size makes it suitable for deployment while maintaining strong performance.
+
+\subsubsection{EfficientNet-B0}
+
+EfficientNet-B0 \cite{tan2019efficientnet} employs compound scaling to systematically balance network depth, width, and resolution. It uses:
+\begin{itemize}
+    \item Mobile inverted bottleneck convolutions (MBConv)
+    \item Squeeze-and-excitation blocks for channel attention
+    \item Swish activation functions
+\end{itemize}
+
+We use a pretrained EfficientNet-B0 with modified classification head. The model contains only \textbf{4.1M parameters}, making it the most parameter-efficient in our comparison.
+
+\textbf{Rationale}: EfficientNet represents the state-of-the-art in efficient CNN design, optimizing the accuracy-efficiency trade-off. It is particularly relevant for resource-constrained deployments (mobile, edge devices).
+
+\subsubsection{Vision Transformer (ViT-Base)}
+
+ViT-Base \cite{dosovitskiy2020image} applies the transformer architecture directly to sequences of image patches:
+\begin{itemize}
+    \item Input image divided into 16×16 patches (196 patches total for 224×224 images)
+    \item Patches linearly embedded and concatenated with positional encodings
+    \item 12-layer transformer encoder with multi-head self-attention (12 heads, hidden dim=768)
+    \item Classification token processed by MLP head
+\end{itemize}
+
+We use pretrained ViT-Base/16 with modified classification head. The model contains \textbf{85.8M parameters}.
+
+\textbf{Rationale}: ViT represents the paradigm shift toward attention-based architectures. Despite requiring more data for training from scratch, pretrained ViTs have shown competitive or superior performance on various benchmarks. We investigate whether these benefits transfer to fine-grained tasks with limited fine-tuning data.
+
+\subsection{Training Configuration}
+
+\subsubsection{Hyperparameters}
+
+We employ consistent hyperparameters across all models to ensure fair comparison:
+
+\begin{itemize}
+    \item \textbf{Optimizer}: AdamW \cite{loshchilov2017decoupled} with weight decay (0.01)
+    \item \textbf{Learning Rate}: $1 \times 10^{-4}$ (chosen after preliminary experiments with $[1e-3, 1e-4, 1e-5]$; $1e-4$ provided best validation performance)
+    \item \textbf{Batch Size}: 32 (maximum feasible on Apple Silicon MPS backend)
+    \item \textbf{Epochs}: 10 (sufficient for convergence based on validation curves)
+    \item \textbf{Loss Function}: Cross-Entropy Loss
+    \item \textbf{Learning Rate Schedule}: Cosine Annealing \cite{loshchilov2016sgdr} with $T_{\max}=10$
+\end{itemize}
+
+\textbf{Justification for Transfer Learning}: All models are initialized with ImageNet-pretrained weights. Transfer learning is essential for moderately-sized datasets like Oxford-IIIT Pets, providing:
+\begin{enumerate}
+    \item Better initialization (low-level features already learned)
+    \item Faster convergence (fewer epochs required)
+    \item Improved generalization (regularization through pretraining)
+\end{enumerate}
+
+We fine-tune all layers rather than freezing feature extractors, allowing the models to adapt to the fine-grained nature of our task.
+
+\subsubsection{Training Infrastructure}
+
+Training was performed on Apple Silicon (M-series GPU) using the Metal Performance Shaders (MPS) backend in PyTorch 2.9.1. Approximate training times per epoch:
+\begin{itemize}
+    \item ResNet-50: $\sim$2 minutes
+    \item EfficientNet-B0: $\sim$1.5 minutes
+    \item ViT-Base: $\sim$3.5 minutes
+\end{itemize}
+
+Total training time per model: 15–35 minutes.
+
+\subsection{Evaluation Metrics}
+
+We employ multiple metrics to comprehensively assess model performance:
+
+\subsubsection{Classification Metrics}
+
+\begin{itemize}
+    \item \textbf{Accuracy}: Overall percentage of correctly classified images. Primary metric for model selection.
+    \item \textbf{Macro F1-Score}: Harmonic mean of precision and recall averaged across all 37 classes. More robust than accuracy for potential class imbalances.
+    \item \textbf{Confusion Matrix}: Visualizes per-class performance and systematic misclassifications.
+\end{itemize}
+
+\subsubsection{Generalization Analysis}
+
+We track both training and validation metrics throughout training to detect overfitting. The generalization gap is defined as:
+\[
+\text{Gap} = \text{Accuracy}_{\text{train}} - \text{Accuracy}_{\text{val}}
+\]
+
+A large gap ($>5\%$) indicates overfitting.
+
+\subsection{Interpretability Techniques}
+
+Understanding \textit{where} models focus their attention is crucial for validating learned representations and debugging failures.
+
+\subsubsection{Grad-CAM for CNNs}
+
+Gradient-weighted Class Activation Mapping (Grad-CAM) \cite{selvaraju2017grad} generates visual explanations by computing the gradient of the predicted class score with respect to feature maps in the final convolutional layer. For ResNet-50, we target \texttt{layer4[-1]}; for EfficientNet-B0, we target \texttt{conv\_head}.
+
+The heatmap highlights regions of the input image that most strongly influence the model's decision.
+
+\subsubsection{Attention Visualization for ViT}
+
+For ViT, we extract attention weights from the final transformer layer, averaging across all heads. We visualize the attention from the \texttt{[CLS]} token to all patch tokens, reshaped into a 14×14 spatial map and upsampled to the original image resolution.
+
+This reveals which image regions the transformer considers most relevant for classification.
+
+\section{Experimental Results}
+
+\subsection{Overall Performance Comparison}
+
+Table~\ref{tab:results} summarizes the performance of all three models on the Oxford-IIIT Pets test set.
+
+\begin{table}[htbp]
+\caption{Performance Comparison of Deep Learning Architectures}
+\label{tab:results}
+\centering
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Model} & \textbf{Accuracy (\%)} & \textbf{F1-Score (\%)} & \textbf{Params (M)} \\
+\midrule
+ResNet-50       & \textbf{91.01} & \textbf{90.86} & 23.6 \\
+EfficientNet-B0 & 88.14          & 87.28          & \textbf{4.1} \\
+ViT-Base        & 90.38          & 90.19          & 85.8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Key Findings}:
+\begin{itemize}
+    \item ResNet-50 achieves the highest accuracy (91.01\%) and F1-score (90.86\%), establishing it as the best-performing model overall.
+    \item EfficientNet-B0, despite having only 17\% of ResNet's parameters, achieves competitive 88.14\% accuracy—demonstrating excellent parameter efficiency.
+    \item ViT-Base performs well (90.38\%) but underperforms relative to its capacity (85.8M parameters), suggesting inefficient utilization of parameters on this dataset size.
+\end{itemize}
+
+\subsection{Training Dynamics and Convergence}
+
+Figure~\ref{fig:learning_curves} shows the training and validation accuracy curves for all models.
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\columnwidth]{outputs/learning_curves.png}}
+\caption{Learning curves showing training (blue) and validation (red) accuracy across 10 epochs for all three architectures.}
+\label{fig:learning_curves}
+\end{figure}
+
+\textbf{ResNet-50}: Exhibits smooth convergence with gradual improvement over 10 epochs. The train-validation gap remains moderate ($\sim$4.7\% at epoch 10: 95.71\% train vs. 91.01\% val), indicating healthy generalization.
+
+\textbf{EfficientNet-B0}: Shows rapid initial convergence but develops a severe overfitting problem. By epoch 10, training accuracy reaches 99.40\% while validation plateaus at 88.14\%—a concerning 11.26\% gap. The model memorizes training data due to limited capacity to learn robust, generalizable features.
+
+\textbf{ViT-Base}: Displays the most dramatic overfitting. After epoch 7, training accuracy reaches 100\% (perfect memorization) while validation accuracy saturates around 90.38\%—a 9.62\% gap. This confirms the well-known phenomenon that transformers require substantially more data than CNNs to generalize effectively \cite{dosovitskiy2020image}.
+
+\subsection{Confusion Matrix Analysis}
+
+Figure~\ref{fig:confusion} presents confusion matrices for all models.
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\columnwidth]{outputs/confusion_matrices.png}}
+\caption{Confusion matrices for the three models on 37 breed classes. Darker colors indicate higher confusion.}
+\label{fig:confusion}
+\end{figure}
+
+All models exhibit strong diagonal patterns (correct classifications), but systematic confusions occur between visually similar breeds:
+
+\begin{itemize}
+    \item \textbf{American Pit Bull Terrier $\leftrightarrow$ Staffordshire Bull Terrier}: 19–26 misclassifications across models. These breeds share nearly identical facial structures and body proportions.
+    \item \textbf{Egyptian Mau $\leftrightarrow$ Bengal}: 14–19 misclassifications. Both breeds have spotted tabby patterns that are difficult to distinguish without close inspection.
+    \item \textbf{Ragdoll $\leftrightarrow$ Birman}: 15–16 misclassifications. Both are long-haired cats with similar color-point patterns.
+\end{itemize}
+
+These confusions are understandable even for human annotators, reflecting the intrinsic difficulty of fine-grained classification.
+
+\subsection{Interpretability: Grad-CAM and Attention Visualization}
+
+Figure~\ref{fig:gradcam} compares Grad-CAM heatmaps for CNNs and attention maps for ViT.
+
+\begin{figure*}[htbp]
+\centerline{\includegraphics[width=\textwidth]{outputs/attention_comparison_all_compressed.png}}
+\caption{Comparison of attention mechanisms: Original images (left), ResNet-50 Grad-CAM, EfficientNet-B0 Grad-CAM, and ViT-Base attention maps (right). Red regions indicate high activation.}
+\label{fig:gradcam}
+\end{figure*}
+
+\textbf{CNN Behavior (Grad-CAM)}:
+\begin{itemize}
+    \item Both ResNet and EfficientNet focus predominantly on the \textbf{head region}, particularly the eyes, nose, and ears.
+    \item Activations are highly localized and concentrated on discriminative facial features.
+    \item This aligns with the hierarchical, local receptive field nature of CNNs: they build up increasingly complex feature detectors through successive convolutional layers.
+\end{itemize}
+
+\textbf{ViT Behavior (Attention Maps)}:
+\begin{itemize}
+    \item ViT attention is more \textbf{diffuse and distributed}, covering larger portions of the animal's body and sometimes background context.
+    \item The transformer captures \textbf{global relationships} between patches rather than focusing narrowly on local features.
+    \item This reflects the self-attention mechanism's ability to model long-range dependencies but may also explain why ViT requires more data—it tries to learn complex global patterns that are harder to generalize from limited examples.
+\end{itemize}
+
+\textbf{Implication}: CNNs' inductive bias (local connectivity, translation equivariance) provides an advantage for tasks where discriminative features are spatially localized (e.g., facial features for breed classification).
+
+\section{Discussion}
+
+\subsection{Architecture Trade-offs}
+
+Our experiments reveal nuanced trade-offs between model families:
+
+\subsubsection{Performance vs. Generalization}
+
+ResNet-50 strikes the best balance, achieving top accuracy (91.01\%) with acceptable overfitting (4.7\% gap). Its residual connections enable deep feature learning without severe gradient issues, while its moderate capacity prevents excessive memorization.
+
+EfficientNet-B0 demonstrates impressive parameter efficiency (4.1M params → 88.14\% accuracy) but suffers from overfitting (11.26\% gap). This suggests that while efficient architectures excel under resource constraints, they may require stronger regularization (dropout, label smoothing) to match larger models' generalization.
+
+ViT-Base underutilizes its 85.8M parameters, exhibiting extreme overfitting (9.62\% gap) despite competitive validation accuracy (90.38\%). This aligns with findings from \cite{dosovitskiy2020image} that transformers require large-scale pretraining datasets (e.g., ImageNet-21K instead of ImageNet-1K) or significantly more fine-tuning data to excel.
+
+\subsubsection{Computational Efficiency}
+
+Training time per epoch scales with parameter count:
+\begin{itemize}
+    \item EfficientNet-B0: 1.5 min (most efficient)
+    \item ResNet-50: 2.0 min (moderate)
+    \item ViT-Base: 3.5 min (least efficient)
+\end{itemize}
+
+For production deployment, EfficientNet offers the best speed-accuracy trade-off for mobile/edge devices, while ResNet provides optimal cloud-based performance.
+
+\subsection{Interpretability Insights}
+
+The divergence in attention mechanisms between CNNs and transformers is striking:
+
+\textbf{CNNs' localized attention} validates their effectiveness for tasks where discriminative features are spatially concentrated (faces, specific body parts). This inductive bias accelerates learning and improves sample efficiency.
+
+\textbf{ViT's distributed attention} reflects its lack of inductive bias—it learns relationships from scratch. While this flexibility enables modeling complex global patterns, it requires more data to discover that, for breed classification, \textit{facial features matter most}.
+
+This suggests a hybrid approach could be beneficial: combine CNN feature extractors (for local features) with transformer layers (for global reasoning).
+
+\subsection{Limitations}
+
+Several limitations warrant acknowledgment:
+
+\begin{enumerate}
+    \item \textbf{Single run per model}: Due to computational constraints, we report results from a single training run per architecture. Multiple runs with different random seeds would provide statistical confidence intervals.
+
+    \item \textbf{Limited hyperparameter tuning}: We used a fixed learning rate ($1e-4$) for all models. Architecture-specific tuning (e.g., higher LR for ViT, as suggested by \cite{dosovitskiy2020image}) might improve results.
+
+    \item \textbf{No advanced regularization}: Techniques like MixUp \cite{zhang2017mixup}, CutMix \cite{yun2019cutmix}, or label smoothing could mitigate overfitting, especially for ViT and EfficientNet.
+
+    \item \textbf{Dataset size}: With only 3,680 training images, our conclusions about ViT's effectiveness may not generalize to larger-scale fine-tuning scenarios.
+
+    \item \textbf{Inference cost not measured}: We report parameter counts and training time but not inference latency/throughput, which are critical for deployment decisions.
+\end{enumerate}
+
+\subsection{Practical Recommendations}
+
+Based on our findings, we provide the following guidance:
+
+\textbf{For maximum accuracy}: Use ResNet-50 or similar mature CNN architectures. Their strong inductive biases and proven track record make them reliable for fine-grained tasks with moderate data.
+
+\textbf{For resource-constrained deployment}: Choose EfficientNet-B0 or other efficient CNNs (MobileNet, ShuffleNet). Accept slightly lower accuracy (88\% vs. 91\%) in exchange for 5.7× parameter reduction.
+
+\textbf{For transformer-based approaches}: Consider ViT only if:
+\begin{itemize}
+    \item You have access to larger fine-tuning datasets ($>10$K images)
+    \item You can apply stronger regularization techniques
+    \item Your pretrained checkpoint was trained on ImageNet-21K or larger
+\end{itemize}
+
+\textbf{For interpretability}: CNNs offer more intuitive, localized explanations via Grad-CAM, which may be preferable for applications requiring human-understandable predictions (medical imaging, quality control).
+
+\section{Conclusion}
+
+This work presented a comprehensive empirical comparison of CNN and transformer architectures for fine-grained animal breed classification. Through systematic experimentation on the Oxford-IIIT Pets dataset, we demonstrated that:
+
+\begin{enumerate}
+    \item \textbf{ResNet-50 achieves the best overall performance} (91.01\% accuracy) with healthy generalization, validating the continued relevance of traditional CNNs for fine-grained tasks.
+
+    \item \textbf{EfficientNet-B0 provides excellent parameter efficiency} (88.14\% accuracy with only 4.1M parameters), ideal for deployment under computational constraints.
+
+    \item \textbf{Vision Transformers exhibit severe overfitting} on moderately-sized datasets (9.62\% train-val gap), requiring more data or stronger regularization despite competitive validation accuracy (90.38\%).
+
+    \item \textbf{Architectural inductive biases matter}: CNNs' local connectivity naturally aligns with fine-grained classification where discriminative features are spatially localized (facial features), while transformers' global attention may be over-parameterized for this task.
+\end{enumerate}
+
+\subsection{Future Work}
+
+Several directions could extend this research:
+
+\begin{itemize}
+    \item \textbf{Hybrid architectures}: Investigate CNN-Transformer hybrids (e.g., CoAtNet \cite{dai2021coatnet}) that combine local feature extraction with global reasoning.
+
+    \item \textbf{Advanced data augmentation}: Apply AutoAugment \cite{cubuk2019autoaugment}, RandAugment \cite{cubuk2019randaugment}, or domain-specific augmentations (e.g., synthetic occlusions) to improve generalization.
+
+    \item \textbf{Regularization techniques}: Test MixUp, CutMix, and label smoothing to mitigate overfitting in EfficientNet and ViT.
+
+    \item \textbf{Larger-scale pretraining}: Compare ImageNet-1K vs. ImageNet-21K pretrained ViT to quantify the impact of pretraining dataset size.
+
+    \item \textbf{Ensemble methods}: Combine predictions from multiple architectures to leverage complementary strengths.
+
+    \item \textbf{Deployment optimization}: Quantize models (INT8, FP16) and measure real-world inference latency on target hardware (mobile GPUs, edge TPUs).
+\end{itemize}
+
+In conclusion, our study provides actionable insights for practitioners navigating the growing landscape of deep learning architectures, emphasizing that \textit{no single architecture universally dominates}—the optimal choice depends on the specific constraints and priorities of each application.
+
+% Bibliography
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
